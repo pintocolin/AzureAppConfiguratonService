@@ -107,6 +107,173 @@ Later sources **override** earlier ones.
 
 ---
 
+## 🔐 Local Secret Store (User Secrets)
+
+### What Is It?
+
+**User Secrets** is a secure local storage mechanism for sensitive credentials during development. Instead of hardcoding secrets in code or configuration files, they're stored in an encrypted file on your machine—separate from your project.
+
+### Why Use It?
+
+- **Security**: Secrets are never committed to git
+- **Convenience**: Easy to manage during development
+- **Separation**: Keeps sensitive data out of source control
+- **Isolation**: Each project has its own secret store
+
+### How It Works With appsettings.json
+
+```
+appsettings.json (checked into git)
+├── Contains: Non-sensitive defaults & PLACEHOLDERS
+├── Example: "AppConfigConnectionString": "YOUR_CONNECTION_STRING_HERE"
+└── Purpose: Shows structure, documents required keys
+
+User Secrets (local machine only)
+├── Location: C:\Users\[YourUsername]\AppData\Roaming\Microsoft\UserSecrets\[ProjectId]\secrets.json
+└── Contains: ACTUAL CONNECTION STRINGS & AUTH KEYS
+    ├── Read at runtime
+    └── Overrides appsettings.json values
+
+At Runtime
+└── App merges both: User Secrets values replace appsettings.json placeholders
+```
+
+### The Flow
+
+```
+1. Developer runs: dotnet user-secrets init
+   ↓
+2. System generates unique UserSecretsId in .csproj
+   ↓
+3. Developer adds secret: dotnet user-secrets set "Key" "Value"
+   ↓
+4. Secret stored in: C:\Users\[You]\AppData\Roaming\Microsoft\UserSecrets\[Id]\secrets.json
+   ↓
+5. At runtime, app reads BOTH appsettings.json AND secrets.json
+   ↓
+6. Secrets override appsettings values (highest priority in dev)
+   ↓
+7. appsettings.json remains a template checked into git (without secrets)
+```
+
+### Common Commands
+
+```powershell
+# Initialize user secrets for this project (creates UserSecretsId in .csproj)
+dotnet user-secrets init
+
+# Add a secret
+dotnet user-secrets set "AppConfigConnectionString" "Endpoint=https://...;Id=...;Secret=..."
+
+# List all secrets for this project
+dotnet user-secrets list
+
+# Remove a specific secret
+dotnet user-secrets remove "AppConfigConnectionString"
+
+# Clear all secrets for this project
+dotnet user-secrets clear
+
+# Show path to secrets file
+dotnet user-secrets path
+```
+
+### Example Setup
+
+**appsettings.json** (in git):
+```json
+{
+  "AppConfigConnectionString": "YOUR_CONNECTION_STRING_HERE",
+  "ConnectionStrings": {
+    "DefaultConnection": "YOUR_DATABASE_CONNECTION_HERE"
+  }
+}
+```
+
+**User Secrets** (local machine only, NOT in git):
+```powershell
+dotnet user-secrets init
+dotnet user-secrets set "AppConfigConnectionString" "Endpoint=https://appconfig18966.azconfig.io;Id=xxx;Secret=yyy"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=tcp:myserver.database.windows.net;Database=mydb;..."
+```
+
+**At Runtime**: Application uses values from User Secrets, not the placeholders from appsettings.json
+
+---
+
+## 🚀 Secrets in Azure App Service
+
+### Where Are They Stored?
+
+Once deployed to Azure App Service, secrets are stored in **Application Settings** (not User Secrets, which exist only locally).
+
+### Storage Locations in Azure
+
+| Location | Purpose | Security |
+|----------|---------|----------|
+| **App Service → Configuration → Application Settings** | Store connection strings & secrets | Encrypted at rest, HTTPS in transit |
+| **Azure Key Vault** (recommended) | Enterprise secret management | Industry-standard HSM encryption |
+| **Azure App Configuration** | Non-secret settings & feature flags | Can reference Key Vault secrets |
+
+### How It Works in Production
+
+```
+Development (Local)
+├── appsettings.json → Local file with placeholders
+├── User Secrets → Encrypted local file with actual values
+└── Priority: User Secrets override appsettings.json
+
+Production (Azure)
+├── appsettings.json → Still deployed, but lower priority
+├── App Service Application Settings → Actual secrets stored in Azure
+├── Environment Variables → Read from Application Settings at runtime
+└── Priority: Application Settings override appsettings.json
+```
+
+### Setting Secrets in Azure App Service
+
+**Via Azure Portal:**
+1. Azure Portal → App Service → Settings → Configuration
+2. Click **+ New application setting**
+3. Enter Name: `AppConfigConnectionString`
+4. Enter Value: `Endpoint=https://...;Id=...;Secret=...`
+5. Click OK → Save
+
+**Via CLI:**
+```powershell
+az webapp config appsettings set --resource-group myRG --name myAppService --settings AppConfigConnectionString="Endpoint=..."
+```
+
+**Via Code (Infrastructure as Code):**
+```csharp
+// Azure Bicep or ARM template
+{
+  "type": "Microsoft.Web/sites/config",
+  "name": "myapp/appsettings",
+  "properties": {
+    "AppConfigConnectionString": "Endpoint=..."
+  }
+}
+```
+
+### Best Practice: Use Azure Key Vault
+
+Instead of storing secrets directly in App Service settings, reference Azure Key Vault:
+
+**In App Service settings:**
+```
+AppConfigConnectionString = @Microsoft.KeyVault(SecretUri=https://mykeyvault.vault.azure.net/secrets/MySecret/xxx)
+```
+
+**Benefits:**
+- Centralized secret management
+- Automatic rotation support
+- Audit logging
+- Access control (RBAC)
+- Separation of concerns
+
+---
+
 ## ?? If Something Breaks
 
 ### Error: "Invalid connection string format"
