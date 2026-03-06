@@ -4,10 +4,13 @@ using Microsoft.FeatureManagement;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var appConfigConnectionString = "Endpoint=https://REDACTED;Id=REDACTED;Secret=REDACTED";
+// Get connection string from User Secrets (dev) or environment variables (prod)
+var appConfigConnectionString = builder.Configuration["AppConfigConnectionString"]
+    ?? throw new InvalidOperationException("AppConfigConnectionString is not configured. Set via user-secrets or environment variables.");
+
 if (string.IsNullOrWhiteSpace(appConfigConnectionString))
 {
-    throw new InvalidOperationException("Azure App Configuration connection string is missing. Set 'AppConfigConnectionString' in configuration or environment variables.");
+    throw new InvalidOperationException("Azure App Configuration connection string is missing. Set 'AppConfigConnectionString' in user secrets or environment variables.");
 }
 
 builder.Configuration.AddAzureAppConfiguration(options =>

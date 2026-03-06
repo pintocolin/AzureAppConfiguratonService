@@ -26,6 +26,11 @@ bld/
 *.snupkg
 .nuget/
 
+# User Secrets (NEVER commit!)
+secrets.json
+secrets.*.json
+**/Properties/launchSettings.json
+
 # Local environment
 .env
 .env.local
