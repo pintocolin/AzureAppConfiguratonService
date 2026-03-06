@@ -1,0 +1,47 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home page";
+}
+
+<div class="container-sm">
+
+      <h1>This is a list of Courses</h1>    
+      <p>Data is being fetched from Azure SQL Database -- connection string is in Web App environment settings - Using AppConfig service  </p>
+
+    <table class="table table-striped table-bordered">
+        <thead class="table-dark">
+          <tr>
+            <th class="th-sm" scope="col">Course ID</th>
+            <th class="th-sm" scope="col">Course Name</th>
+            <th class="th-sm" scope="col">Rating</th>            
+          </tr>
+        </thead>
+         
+          <tbody>
+            @foreach(Courses course in @Model.Courses)
+            {
+            <tr>
+            <th scope="row">@course.CourseID</th>
+            <td>@course.CourseName</td>
+            <td>@course.Rating</td>            
+          </tr>
+          }
+
+          </tbody>
+        </table>
+
+        <feature name="NewFeature">
+            <div class="alert alert-info mt-3">
+                <strong>✓ NewFeature (from Azure App Configuration):</strong>
+                <p>This feature is toggled in Azure App Configuration with label "My new feature"</p>
+            </div>
+        </feature>
+
+        <feature name="NewFeature2">
+            <div class="alert alert-success mt-3">
+                <strong>✓ NewFeature2 (from appsettings.json):</strong>
+                <p>This feature is toggled locally in appsettings.json - no restart needed to toggle!</p>
+            </div>
+        </feature>
+</div>
